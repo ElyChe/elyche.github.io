@@ -43,8 +43,19 @@
       width: 100%;
       margin: 0 auto;
     }
+    .bridge {
+      width: 100%;
+      max-width: 540px;
+      margin: clamp(28px, 4.5vw, 38px) auto 0;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(16.5px, 2.8vw, 18px);
+      line-height: 1.52;
+      color: #222222;
+      text-wrap: balance;
+    }
     .stories {
-      margin-top: clamp(48px, 8vw, 72px);
+      margin-top: clamp(44px, 7vw, 60px);
       display: flex;
       flex-direction: column;
       gap: clamp(52px, 8vw, 76px);
@@ -61,13 +72,21 @@
       text-align: center;
     }
     .place {
-      display: block;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
       color: var(--place);
       font-size: 11px;
       font-weight: 600;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       margin-bottom: 8px;
+    }
+    .place .flag {
+      font-size: 15px;
+      line-height: 1;
+      letter-spacing: 0.08em;
     }
     h2 {
       margin: 0 0 10px;
@@ -122,13 +141,14 @@
     <header>
       <img class="headline" src="img/headline-ru-v3.jpg" alt="Традиции разные, но праздник один на всех!">
       <img class="car" src="img/A-v06.jpg" alt="Санта-Клаус с жестом «коза», красная коза, олень, Снегурочка с мандарином и эльф с камерой едут в тёмно-бирюзовом автобусе с водителем">
+      <p class="bridge">Все новогодние герои в одну машину не поместились — пришлось подать ещё семь. Заглянем в окна, кто как празднует?</p>
     </header>
 
     <div class="stories">
       <section class="story">
         <img class="car" src="img/B-v06.jpg" alt="Мальчик в заячьих ушах, Дед Мороз, Снегурочка и ребёнок в костюме лисы в тёмно-зелёном седане" loading="eager">
         <div class="copy">
-          <span class="place">Россия</span>
+          <span class="place"><span class="flag" aria-hidden="true">🇷🇺</span><span>Россия</span></span>
           <h2>А дальше как?</h2>
           <p>Табуретка. Дед Мороз. Снегурочка. И целая комната взрослых, которые беззвучно читают твой стишок вместе с тобой.</p>
         </div>
@@ -137,7 +157,7 @@
       <section class="story">
         <img class="car" src="img/C-v04.jpg" alt="Два скандинавских домовых на ложке с кашей и маслом, бабушка и мальчик в тёмно-бирюзовом минивэне" loading="eager">
         <div class="copy">
-          <span class="place">Норвегия и Швеция</span>
+          <span class="place"><span class="flag" aria-hidden="true">🇳🇴 🇸🇪</span><span>Норвегия и Швеция</span></span>
           <h2>Кашу маслом не испортишь</h2>
           <p>Норвежскому домовому ниссе и шведскому томте на Рождество оставляют кашу. А в Швеции кусочек масла сверху означает «спасибо за помощь».</p>
         </div>
@@ -146,7 +166,7 @@
       <section class="story">
         <img class="car" src="img/D-v05.jpg" alt="Бефана с метлой и дети с конфетами и сахарным угольком в тёмно-зелёном седане" loading="eager">
         <div class="copy">
-          <span class="place">Италия</span>
+          <span class="place"><span class="flag" aria-hidden="true">🇮🇹</span><span>Италия</span></span>
           <h2>А можно я ещё пошалю?</h2>
           <p>В ночь на 6 января старушка Бефана прилетает на метле. Послушным детям она кладёт в чулок конфеты, а озорникам может достаться уголёк. Иногда — из сахара!</p>
         </div>
@@ -155,7 +175,7 @@
       <section class="story">
         <img class="car" src="img/E-v03.jpg" alt="Швейцарские ряженые в шляпах с деревнями и большими колоколами в тёмно-зелёном автобусе" loading="eager">
         <div class="copy">
-          <span class="place">Швейцария</span>
+          <span class="place"><span class="flag" aria-hidden="true">🇨🇭</span><span>Швейцария</span></span>
           <h2>Новый год на бис</h2>
           <p>В Аппенцелле, как и в России, Новый год встречают дважды. 31 декабря и 13 января ряженые поют у дверей соседей. На шляпах у певцов — целые деревни!</p>
         </div>
@@ -164,7 +184,7 @@
       <section class="story">
         <img class="car" src="img/F-v03.jpg" alt="Дети, каталонское полено Тио в пледе, пастушка Мари Доминги и угольщик Оленцеро в тёмно-сером минивэне" loading="eager">
         <div class="copy">
-          <span class="place">Испания</span>
+          <span class="place"><span class="flag" aria-hidden="true">🇪🇸</span><span>Испания</span></span>
           <h2>Песенка для полена</h2>
           <p>У басков подарки разносят угольщик Оленцеро и пастушка Мари Доминги. А в Каталонии дети поют полену Тио и стучат по нему палочками, пока оно не выдаст сладости!</p>
         </div>
@@ -173,7 +193,7 @@
       <section class="story">
         <img class="car" src="img/G-v06.jpg" alt="Санта с морковкой, олень, дети и эльф в тёмно-зелёном седане" loading="eager">
         <div class="copy">
-          <span class="place">Великобритания</span>
+          <span class="place"><span class="flag" aria-hidden="true">🇬🇧</span><span>Великобритания</span></span>
           <h2>Письмо от Санты</h2>
           <p>Дети пишут Санте, что им подарить. А на сайте британской почты есть просьба самого Санты. Ему — пирожок, его оленю Рудольфу — морковку.</p>
         </div>
@@ -182,7 +202,7 @@
       <section class="story">
         <img class="car" src="img/H-v01.jpg" alt="Чёрный Йольский кот вяжет зелёно-белый шарф, рядом йольские братья в тёмном автомобиле" loading="eager">
         <div class="copy">
-          <span class="place">Исландия</span>
+          <span class="place"><span class="flag" aria-hidden="true">🇮🇸</span><span>Исландия</span></span>
           <h2>Спасительные носки</h2>
           <p>Тринадцать йольских братьев по очереди кладут подарки в башмачки на окне. А от грозного Йольского кота, по легенде, спасает любая обновка. Даже пара носков!</p>
         </div>
