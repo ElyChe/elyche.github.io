@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>2027-ny-card · Прототип выбора</title>
+  <style>
+    :root {
+      --ink: #1b1b1b;
+      --body: #333333;
+      --place: #a3262e;
+      --muted: rgba(0, 0, 0, 0.28);
+      --muted-strong: rgba(0, 0, 0, 0.72);
+      --chip-bg: rgba(0, 0, 0, 0.032);
+      --chip-bg-hover: rgba(0, 0, 0, 0.075);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Плавающая почти незаметная панель в правом верхнем углу */
+    .topbar {
+      position: fixed;
+      top: 16px;
+      right: 20px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      border: 1px solid rgba(0, 0, 0, 0.055);
+      opacity: 0.72;
+      transition: opacity 0.18s ease;
+    }
+    .topbar:hover { opacity: 1; }
+    .topbar button {
+      border: 0;
+      background: transparent;
+      color: rgba(0, 0, 0, 0.38);
+      font: 500 12px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 0.04em;
+      padding: 7px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .topbar button:hover {
+      background: rgba(0, 0, 0, 0.05);
+      color: rgba(0, 0, 0, 0.82);
+    }
+    .topbar button[aria-pressed="true"] {
+      background: rgba(0, 0, 0, 0.075);
+      color: #141414;
+      font-weight: 600;
+    }
+    .topbar .sep {
+      width: 1px;
+      height: 16px;
+      background: rgba(0, 0, 0, 0.09);
+      margin: 0 3px;
+    }
+    .topbar .icon-btn {
+      padding: 7px 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Центральная колонка письма — чистый белый лист */
+    .email {
+      width: 680px;
+      margin: 0 auto;
+      padding: 52px 0 96px;
+    }
+
+    /* Универсальная обёртка для переключаемого блока со стрелками по бокам */
+    .slot {
+      position: relative;
+    }
+    .nav-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: var(--chip-bg);
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.55;
+      transition: opacity 0.16s ease, background 0.16s ease, color 0.16s ease;
+      user-select: none;
+    }
+    .nav-btn.prev { left: -52px; }
+    .nav-btn.next { right: -52px; }
+    .slot:hover .nav-btn,
+    .nav-btn:focus-visible {
+      opacity: 1;
+      color: rgba(0, 0, 0, 0.58);
+    }
+    .nav-btn:hover {
+      background: var(--chip-bg-hover);
+      color: rgba(0, 0, 0, 0.9);
+    }
+    .nav-btn svg {
+      width: 16px;
+      height: 16px;
+      display: block;
+    }
+
+    /* Едва заметный код варианта */
+    .code-tag {
+      position: absolute;
+      top: 2px;
+      right: -2px;
+      font: 400 10.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.01em;
+      color: rgba(0, 0, 0, 0.24);
+      padding: 3px 6px;
+      border-radius: 4px;
+      background: rgba(255, 255, 255, 0.78);
+      pointer-events: auto;
+      cursor: default;
+      transition: color 0.16s ease;
+      white-space: nowrap;
+    }
+    .slot:hover .code-tag {
+      color: rgba(0, 0, 0, 0.62);
+    }
+    .slot-img .code-tag {
+      top: 4px;
+      right: 4px;
+    }
+    .slot-text .code-tag {
+      top: 0;
+      right: 0;
+    }
+    .slot-subject .code-tag {
+      top: 50%;
+      transform: translateY(-50%);
+      right: 4px;
+    }
+
+    /* Тема письма */
+    .slot-subject {
+      width: 560px;
+      margin: 0 auto 24px;
+      padding: 6px 0;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.45;
+      color: rgba(0, 0, 0, 0.48);
+    }
+    .slot-subject .subj-label {
+      color: rgba(0, 0, 0, 0.3);
+      margin-right: 6px;
+    }
+    .slot-subject .nav-btn.prev { left: -112px; }
+    .slot-subject .nav-btn.next { right: -112px; }
+    .slot-subject .code-tag { right: -64px; }
+
+    /* Леттеринг (фиксированный, без стрелок) */
+    .lettering-wrap {
+      text-align: center;
+    }
+    .lettering-wrap img {
+      display: block;
+      margin: 0 auto;
+      height: auto;
+      mix-blend-mode: multiply;
+      user-select: none;
+    }
+    .lettering-headline {
+      margin: 0 auto 18px;
+    }
+    .lettering-headline img {
+      width: 560px;
+      max-width: 100%;
+    }
+    .lettering-closing {
+      margin: 0 auto;
+    }
+    .lettering-closing img {
+      width: 480px;
+      max-width: 100%;
+    }
+    .lettering-logo {
+      margin: -92px auto 0;
+    }
+    .lettering-logo img {
+      width: 480px;
+      max-width: 100%;
+    }
+
+    /* Иллюстрация */
+    .slot-img {
+      width: 680px;
+      min-height: 220px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .slot-img img {
+      display: block;
+      width: 100%;
+      height: auto;
+      mix-blend-mode: multiply;
+      user-select: none;
+    }
+
+    /* Фраза-мост M между обложкой и Россией */
+    .slot-bridge {
+      width: 540px;
+      margin: 34px auto 0;
+      padding: 6px 14px;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      line-height: 1.5;
+      color: #222222;
+      text-wrap: balance;
+    }
+    .slot-bridge .nav-btn.prev { left: -122px; }
+    .slot-bridge .nav-btn.next { right: -122px; }
+    .slot-bridge .code-tag { top: -10px; right: 0; }
+
+    /* Истории B–H */
+    .stories {
+      margin-top: 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 76px;
+    }
+    .story-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .slot-text {
+      width: 560px;
+      margin: 18px auto 0;
+      text-align: center;
+      padding: 4px 10px 2px;
+    }
+    .slot-text .place {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      color: var(--place);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+    .slot-text .place .flag {
+      font-size: 15px;
+      line-height: 1;
+      letter-spacing: 0.08em;
+    }
+    .slot-text h2 {
+      margin: 0 0 10px;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.28;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .slot-text p {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16.5px;
+      line-height: 1.56;
+      color: var(--body);
+      text-wrap: balance;
+    }
+    .slot-text .nav-btn.prev { left: -112px; }
+    .slot-text .nav-btn.next { right: -112px; }
+
+    /* Личное пожелание I */
+    .slot-wish {
+      width: 540px;
+      margin: 82px auto 34px;
+      padding: 8px 16px;
+      text-align: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      line-height: 1.5;
+      color: #222222;
+      text-wrap: balance;
+    }
+    .slot-wish .nav-btn.prev { left: -122px; }
+    .slot-wish .nav-btn.next { right: -122px; }
+    .slot-wish .code-tag { top: -10px; right: 0; }
+
+    /* Модальное окно сводки выбора */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 720px;
+      max-height: 84vh;
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+    }
+    .modal-head strong {
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .modal-body {
+      padding: 16px 18px;
+      overflow: auto;
+      flex: 1;
+    }
+    .modal-body pre {
+      margin: 0;
+      font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #222;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .modal-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid rgba(0, 0, 0, 0.07);
+    }
+    .modal button {
+      border: 1px solid rgba(0, 0, 0, 0.12);
+      background: #fff;
+      color: #1b1b1b;
+      font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .modal button:hover { background: rgba(0, 0, 0, 0.04); }
+    .modal button.primary {
+      background: #1b1b1b;
+      color: #fff;
+      border-color: #1b1b1b;
+    }
+    .modal button.primary:hover { background: #333; }
+    .copied-hint {
+      font-size: 12px;
+      color: #11594d;
+      margin-right: auto;
+    }
+  </style>
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <div class="topbar" role="toolbar" aria-label="Язык и выбор">
+    <button type="button" data-lang="RU" aria-pressed="true">RU</button>
+    <button type="button" data-lang="EN" aria-pressed="false">EN</button>
+    <button type="button" data-lang="ES" aria-pressed="false">ES</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" class="icon-btn" id="btn-export" title="Показать и выгрузить выбранные коды">
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M8 2v8m0 0-3-3m3 3 3-3M2.5 11.5v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1.5"/>
+      </svg>
+      Коды
+    </button>
+    <button type="button" class="icon-btn" id="btn-reset" title="Сбросить выбор к значениям по умолчанию" aria-label="Сбросить">
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2.5 8a5.5 5.5 0 1 1 1.6 3.9M2.5 12V8.5H6"/>
+      </svg>
+    </button>
+  </div>
+
+  <main class="email" id="app"></main>
+
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-head">
+        <strong id="modal-title">Выбранные варианты</strong>
+        <button type="button" id="btn-close-modal">Закрыть</button>
+      </div>
+      <div class="modal-body">
+        <pre id="export-preview"></pre>
+      </div>
+      <div class="modal-foot">
+        <span class="copied-hint" id="copied-hint"></span>
+        <button type="button" id="btn-copy">Копировать</button>
+        <button type="button" class="primary" id="btn-download">Скачать .txt</button>
+      </div>
+    </div>
+  </div>
+
+  <script id="selector-data" type="application/json">{"langs": ["RU", "EN", "ES"], "storySlots": ["B", "C", "D", "E", "F", "G", "H"], "allSlots": ["A", "M", "B", "C", "D", "E", "F", "G", "H", "I"], "flags": {"B": "🇷🇺", "C": "🇳🇴 🇸🇪", "D": "🇮🇹", "E": "🇨🇭", "F": "🇪🇸", "G": "🇬🇧", "H": "🇮🇸"}, "images": {"A": [{"code": "A-v06", "src": "img/selector/A-v06.jpg", "label": "Обложка · NY-02 v06"}, {"code": "A-v05", "src": "img/selector/A-v05.jpg", "label": "Обложка · NY-02 v05"}, {"code": "A-v04", "src": "img/selector/A-v04.jpg", "label": "Обложка · NY-02 v04"}, {"code": "A-v03", "src": "img/selector/A-v03.jpg", "label": "Обложка · NY-02 v03"}, {"code": "A-v01", "src": "img/selector/A-v01.jpg", "label": "Обложка · NY-02 v01"}], "B": [{"code": "B-v06", "src": "img/selector/B-v06.jpg", "label": "Россия · NY-02 v06"}, {"code": "B-v05", "src": "img/selector/B-v05.jpg", "label": "Россия · NY-02 v05"}, {"code": "B-v04", "src": "img/selector/B-v04.jpg", "label": "Россия · NY-02 v04"}, {"code": "B-v03", "src": "img/selector/B-v03.jpg", "label": "Россия · NY-02 v03"}, {"code": "B-v01", "src": "img/selector/B-v01.jpg", "label": "Россия · NY-02 v01"}], "C": [{"code": "C-v06", "src": "img/selector/C-v06.jpg", "label": "Норвегия и Швеция · NY-02 v06"}, {"code": "C-v05", "src": "img/selector/C-v05.jpg", "label": "Норвегия и Швеция · NY-02 v05"}, {"code": "C-v04", "src": "img/selector/C-v04.jpg", "label": "Норвегия и Швеция · NY-02 v04"}, {"code": "C-v03", "src": "img/selector/C-v03.jpg", "label": "Норвегия и Швеция · NY-02 v03"}, {"code": "C-v01", "src": "img/selector/C-v01.jpg", "label": "Норвегия и Швеция · NY-02 v01"}], "D": [{"code": "D-v06", "src": "img/selector/D-v06.jpg", "label": "Италия · NY-02 v06"}, {"code": "D-v05", "src": "img/selector/D-v05.jpg", "label": "Италия · NY-02 v05"}, {"code": "D-v04", "src": "img/selector/D-v04.jpg", "label": "Италия · NY-02 v04"}, {"code": "D-v03", "src": "img/selector/D-v03.jpg", "label": "Италия · NY-02 v03"}, {"code": "D-v01", "src": "img/selector/D-v01.jpg", "label": "Италия · NY-02 v01"}], "E": [{"code": "E-v06", "src": "img/selector/E-v06.jpg", "label": "Швейцария · NY-02 v06"}, {"code": "E-v05", "src": "img/selector/E-v05.jpg", "label": "Швейцария · NY-02 v05"}, {"code": "E-v04", "src": "img/selector/E-v04.jpg", "label": "Швейцария · NY-02 v04"}, {"code": "E-v03", "src": "img/selector/E-v03.jpg", "label": "Швейцария · NY-02 v03"}, {"code": "E-v01", "src": "img/selector/E-v01.jpg", "label": "Швейцария · NY-02 v01"}], "F": [{"code": "F-v06", "src": "img/selector/F-v06.jpg", "label": "Испания · NY-02 v06"}, {"code": "F-v05", "src": "img/selector/F-v05.jpg", "label": "Испания · NY-02 v05"}, {"code": "F-v04", "src": "img/selector/F-v04.jpg", "label": "Испания · NY-02 v04"}, {"code": "F-v03", "src": "img/selector/F-v03.jpg", "label": "Испания · NY-02 v03"}, {"code": "F-v01", "src": "img/selector/F-v01.jpg", "label": "Испания · NY-02 v01"}], "G": [{"code": "G-v06", "src": "img/selector/G-v06.jpg", "label": "Великобритания · NY-02 v06"}, {"code": "G-v05", "src": "img/selector/G-v05.jpg", "label": "Великобритания · NY-02 v05"}, {"code": "G-v04", "src": "img/selector/G-v04.jpg", "label": "Великобритания · NY-02 v04"}, {"code": "G-v03", "src": "img/selector/G-v03.jpg", "label": "Великобритания · NY-02 v03"}, {"code": "G-v01", "src": "img/selector/G-v01.jpg", "label": "Великобритания · NY-02 v01"}], "H": [{"code": "H-v06", "src": "img/selector/H-v06.jpg", "label": "Исландия · NY-02 v06"}, {"code": "H-v05", "src": "img/selector/H-v05.jpg", "label": "Исландия · NY-02 v05"}, {"code": "H-v04", "src": "img/selector/H-v04.jpg", "label": "Исландия · NY-02 v04"}, {"code": "H-v03", "src": "img/selector/H-v03.jpg", "label": "Исландия · NY-02 v03"}, {"code": "H-v01", "src": "img/selector/H-v01.jpg", "label": "Исландия · NY-02 v01"}]}, "texts": {"RU": {"A": [{"code": "A-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "", "title": "У кого ещё есть старый Новый год?", "body": "", "note": "Знакомое название превращается в загадку. Ответ ждёт в Швейцарии.", "displayLang": "RU"}, {"code": "A-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "", "title": "В этом году давайте попросим носки", "body": "", "note": "Смешное для взрослых пожелание обретает смысл в самом конце.", "displayLang": "RU"}, {"code": "A-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "", "title": "С Новым годом! А вы помните свой первый стишок?", "body": "", "note": "Личный вопрос ведёт к ребёнку на табуретке. Хорошая пара к B-RU2.", "displayLang": "RU"}], "M": [{"code": "M-RU1", "num": 1, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Все новогодние герои в одну машину не поместились — пришлось подать ещё семь. Заглянем в окна, кто как празднует?", "note": "Шуточная связка про автопарк и приглашение смотреть все семь окон.", "displayLang": "RU"}, {"code": "M-RU2", "num": 2, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Собрали в дороге семь праздничных обычаев — от каши с маслом до сладкого угля. Листайте, в каждом окне свой сюрприз!", "note": "Тизер конкретных неожиданных деталей из историй ниже.", "displayLang": "RU"}, {"code": "M-RU3", "num": 3, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Думаете, вы всё знаете про Новый год и Рождество? Проверим в семи машинах ниже — заодно узнаете, кому срочно нужны носки.", "note": "Интрига и крючок к финальному Йольскому коту.", "displayLang": "RU"}], "B": [{"code": "B-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Россия", "title": "Снегурочка — внучка Деда Мороза?", "body": "Конечно! А вот в пьесе Островского она дочка Мороза и Весны. На московской ёлке в 1937 году Снегурочка уже вышла к детям как внучка.", "note": "Читатель успевает уверенно ответить. Тем приятнее удивиться знакомой паре.", "displayLang": "RU"}, {"code": "B-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Россия", "title": "А дальше как?", "body": "Табуретка. Дед Мороз. Снегурочка. И целая комната взрослых, которые беззвучно читают твой стишок вместе с тобой.", "note": "Улыбку вызывает воспоминание о том, как подсказывали. На рисунке подсказка попала в плюшевое ухо.", "displayLang": "RU"}, {"code": "B-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Россия", "title": "Ещё одно четверостишие", "body": "У кого под Новый год самая трудная роль? Попробуйте, как Дед Мороз, слушать одно и то же стихотворение в десятый раз и каждый раз удивляться.", "note": "Взрослый узнает себя в Деде Морозе. Десятый раз — шутливое преувеличение.", "displayLang": "RU"}, {"code": "B-RU0", "num": 0, "source": "прежний русский макет 05", "place": "Россия", "title": "Подарок наизусть", "body": "Дед Мороз и его внучка Снегурочка приносят детям новогодние подарки. А дети встают на табуретку и читают им стихи.", "note": "Исходная русская подпись из раннего макета postcard.html", "displayLang": "RU"}], "C": [{"code": "C-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "Кашу маслом не испортишь", "body": "Норвежскому домовому ниссе и шведскому томте на Рождество оставляют кашу. А в Швеции кусочек масла сверху означает «спасибо за помощь».", "note": "У знакомой пословицы вдруг появляется скандинавское объяснение. Масло на рисунке замечаешь сразу.", "displayLang": "RU"}, {"code": "C-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "Масло было!", "body": "В Норвегии и Швеции домовым на Рождество варят кашу. Однажды, по шведской легенде, томте обиделся, что забыли масло. А оно растаяло под кашей.", "note": "Смешное недоразумение по поводу самой обычной еды. Для открытки достаточно рассказать, где нашлось масло.", "displayLang": "RU"}, {"code": "C-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "Ещё одну ложечку", "body": "В Норвегии на Рождество несут рисовую кашу в хлев. Там живёт домовой ниссе. У шведов свой любитель каши с маслом — томте.", "note": "Место для праздничного ужина неожиданнее самого блюда. Имена легко запомнить по соседству.", "displayLang": "RU"}, {"code": "C-RU0", "num": 0, "source": "прежний русский макет 05", "place": "Норвегия и Швеция", "title": "Кто съел кашу?", "body": "В Норвегии — домовой ниссе, в Швеции — томте. На Рождество им оставляют по миске каши с кусочком масла сверху.", "note": "Исходная русская подпись из раннего макета postcard.html", "displayLang": "RU"}], "D": [{"code": "D-RU4", "num": 4, "source": "правка внешнего редактора NY-03", "place": "Италия", "title": "А можно я ещё пошалю?", "body": "В ночь на 6 января старушка Бефана прилетает на метле. Послушным детям она кладёт в чулок конфеты, а озорникам может достаться уголёк. Иногда — из сахара!", "note": "Заголовок из D-RU1. Слово «иногда» оставляет место разным версиям сказки. Ребёнок всё равно готов рискнуть.", "displayLang": "RU"}, {"code": "D-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Италия", "title": "А можно я ещё пошалю?", "body": "В ночь на 6 января старушка Бефана прилетает на метле. Послушным детям кладёт в чулок конфеты, озорникам — уголь. Из сахара!", "note": "На метле ждёшь совсем другую героиню. Последние два слова объясняют, почему ребёнок готов шалить.", "displayLang": "RU"}, {"code": "D-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Италия", "title": "Сладкое наказание", "body": "Итальянская старушка Бефана летает на метле и оставляет озорникам в чулках угольки. Таким угольком, пожалуй, можно подсластить чай. Он сахарный!", "note": "Чашка чая даёт почувствовать, из чего сделан уголь. Это домашняя шутка, а не итальянский ритуал.", "displayLang": "RU"}, {"code": "D-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Италия", "title": "Усы к завтраку", "body": "Утром 6 января итальянские дети заглядывают в чулки. Бефана оставила конфеты или сахарный уголь? Озорника, кажется, выдадут чёрные усы.", "note": "Чёрные крошки на картинке подсказывают разгадку. Можно обойтись без ещё одной сказки про метлу.", "displayLang": "RU"}, {"code": "D-RU0", "num": 0, "source": "прежний русский макет 05", "place": "Италия", "title": "Уголь в чулке", "body": "В ночь на 6 января старушка Бефана прилетает на метле. Послушным детям она кладёт в чулок конфеты, а озорникам — уголь. Из сахара!", "note": "Исходная русская подпись из раннего макета postcard.html", "displayLang": "RU"}], "E": [{"code": "E-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Швейцария", "title": "И у них старый Новый год!", "body": "В швейцарском Аппенцелле, как и в России, Новый год встречают дважды. 31 декабря и 13 января ряженые ходят от дома к дому и поют.", "note": "Ответ на тему письма. На рисунке остаётся собственное открытие — целые деревни на шляпах.", "displayLang": "RU"}, {"code": "E-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Швейцария", "title": "Деревня идёт в гости", "body": "В Аппенцелле на Новый год к соседям идут с песнями. С собой берут домики, деревья, а то и целую деревню. Всё помещается на одной шляпе.", "note": "Слово «деревня» успевает сменить смысл. Понравится и тем, кто не отмечает старый Новый год.", "displayLang": "RU"}, {"code": "E-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Швейцария", "title": "На бис!", "body": "В Аппенцелле 31 декабря ряженые поют у дверей соседей. Понравилось? Открывайте снова 13 января. В Швейцарии тоже знают, что такое старый Новый год.", "note": "Отвечает на A-RU1 через маленькое приглашение. Две даты здесь нужны для шутки.", "displayLang": "RU"}, {"code": "E-RU0", "num": 0, "source": "прежний русский макет 05", "place": "Швейцария", "title": "Новый год на бис", "body": "В Аппенцелле, как и в России, Новый год встречают дважды. 31 декабря и 13 января ряженые поют у дверей соседей. На шляпах у певцов — целые деревни!", "note": "Исходная русская подпись из раннего макета postcard.html", "displayLang": "RU"}], "F": [{"code": "F-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Испания", "title": "Песенка для полена", "body": "У басков подарки разносят угольщик Оленцеро и пастушка Мари Доминги. А в Каталонии дети поют полену Тио и стучат по нему палочками, пока оно не выдаст сладости!", "note": "Два незнакомых имени сразу получают занятия. Слушатель песни оказывается ещё удивительнее.", "displayLang": "RU"}, {"code": "F-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Испания", "title": "Кому ещё добавки?", "body": "У басков подарки приносят Оленцеро и Мари Доминги. В Каталонии дети сначала сами угощают рождественское полено Тио. Потом его очередь. Загляните под одеяло!", "note": "Вспоминается миска каши для домового. Заглянуть под одеяло захочется уже на рисунке.", "displayLang": "RU"}, {"code": "F-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Испания", "title": "Что подарит угольщик?", "body": "У басков угольщик Оленцеро и пастушка Мари Доминги разносят подарки. А в Каталонии за сладости отвечает Тио. Полено. В шапке.", "note": "После итальянского уголька знакомое слово возвращается в новой роли. Короткий финал оставляет место улыбке.", "displayLang": "RU"}, {"code": "F-RU0", "num": 0, "source": "прежний русский макет 05", "place": "Испания", "title": "Песня для полена", "body": "У басков подарки приносят угольщик Оленцеро и пастушка Мари Доминги. А в Каталонии дети поют полену Тио и стучат по нему палочками, пока оно не выдаст сладости!", "note": "Исходная русская подпись из раннего макета postcard.html", "displayLang": "RU"}], "G": [{"code": "G-RU4", "num": 4, "source": "правка внешнего редактора NY-03", "place": "Великобритания", "title": "Морковка на дорожку", "body": "В сочельник норвежскому домовому оставляют кашу, а британскому Санте — сладкий пирожок с сухофруктами. Рядом кладут морковку для оленя Рудольфа. Ему ещё всю ночь везти сани!", "note": "Заголовок из G-RU1. Уточнены вечер и вкус пирожка. В конце по-прежнему хочется позаботиться об олене.", "displayLang": "RU"}, {"code": "G-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Великобритания", "title": "Морковка на дорожку", "body": "Норвежскому домовому оставляют кашу, британскому Санте — пирожок с сухофруктами. А рядом кладут морковку для оленя Рудольфа. Ему ещё всю ночь везти сани!", "note": "Возвращается добрый финал из «Двух окон». Появляется и связь между странами.", "displayLang": "RU"}, {"code": "G-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Великобритания", "title": "Чья морковка?", "body": "В Британии в сочельник оставляют пирожок Санте и морковку его оленю Рудольфу. Всё просто. Может, всё-таки стоило подписать тарелки?", "note": "Незнакомый обычай объяснён до шутки. Развязку нужно искать глазами.", "displayLang": "RU"}, {"code": "G-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Великобритания", "title": "Письмо от Санты", "body": "Дети пишут Санте, что им подарить. А на сайте британской почты есть просьба самого Санты. Ему — пирожок, его оленю Рудольфу — морковку.", "note": "Настоящая почта превращает сказку в историю, которую хочется проверить.", "displayLang": "RU"}, {"code": "G-RU0", "num": 0, "source": "прежний русский макет 05", "place": "Великобритания", "title": "Угощение на двоих", "body": "Накануне Рождества норвежцы оставляют кашу домовому, а британцы — пирожок Санте. И ещё морковку для его оленя Рудольфа!", "note": "Исходная русская подпись из раннего макета postcard.html", "displayLang": "RU"}], "H": [{"code": "H-RU4", "num": 4, "source": "правка внешнего редактора NY-03", "place": "Исландия", "title": "Только бы подарили носки!", "body": "Перед Рождеством тринадцать йольских братьев по очереди кладут подарки в башмачок на окне. Хорошо бы обновку. По легенде, от грозного Йольского кота спасёт даже пара носков!", "note": "Заголовок из H-RU1. Два слова в начале уточняют, к какому празднику нужна обновка.", "displayLang": "RU"}, {"code": "H-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Исландия", "title": "Только бы подарили носки!", "body": "Тринадцать йольских братьев по очереди кладут подарки в башмачок на окне. Хорошо бы обновку. По легенде, от грозного Йольского кота спасёт даже пара носков!", "note": "Самый обыкновенный подарок оказывается желанным. Это и разгадка для A-RU2.", "displayLang": "RU"}, {"code": "H-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Исландия", "title": "Ложки лучше спрятать", "body": "В Исландии подарки в башмачках оставляют тринадцать йольских братьев. Один из них обожает облизывать ложки. Вот бы его познакомить с норвежским домовым и его кашей!", "note": "Возвращаемся к ложке из Скандинавии. Редкая подробность о братьях, но без объяснения роли кота.", "displayLang": "RU"}, {"code": "H-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Исландия", "title": "Тринадцать ночей до Рождества", "body": "Ребёнок ставит на подоконник один башмачок. А к нему по очереди приходят тринадцать йольских братьев. Хорошо, что подарки можно вынимать каждое утро.", "note": "Маленький башмачок и целая очередь дарителей. Смешная арифметика понятна без местных легенд.", "displayLang": "RU"}, {"code": "H-RU0", "num": 0, "source": "прежний русский макет 05", "place": "Исландия", "title": "Спасительные носки", "body": "Тринадцать йольских братьев по очереди кладут подарки в башмачки на окне. А от грозного Йольского кота, по легенде, спасает любая обновка. Даже пара носков!", "note": "Исходная русская подпись из раннего макета postcard.html", "displayLang": "RU"}], "I": [{"code": "I-RU1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Пусть в новом году те, по кому вы скучаете, почаще звонят… В дверь!", "note": "Два смысла слова «звонить» дают короткую развязку. Это финал нынешнего русского макета.", "displayLang": "RU"}, {"code": "I-RU2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Пусть в новом году чаще приходится раздвигать стол.", "note": "Одно домашнее движение говорит и о гостях, и о том, как их ждали.", "displayLang": "RU"}, {"code": "I-RU3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Желаем в новом году почаще слышать из прихожей родное «А вот и мы!»", "note": "Голос знакомого человека завершает путешествие без напоминания об услуге.", "displayLang": "RU"}]}, "EN": {"A": [{"code": "A-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "", "title": "А что на Рождество просит сам Санта?", "body": "", "note": "Письмо Санте знакомо многим. На этот раз читать будем его ответ.", "displayLang": "RU"}, {"code": "A-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "", "title": "Семь праздничных историй и одна очень важная морковка", "body": "", "note": "Понятно даже без знания британского обычая. Важность морковки хочется проверить.", "displayLang": "RU"}, {"code": "A-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "", "title": "Счастливого Нового года! Увидимся через тринадцать дней?", "body": "", "note": "Между двумя швейцарскими праздниками ровно столько и проходит.", "displayLang": "RU"}], "M": [{"code": "M-EN1", "num": 1, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Все праздничные герои в одну машину не поместились — пришлось подать ещё семь. Заглянем в окна, кто как отмечает в разных странах?", "note": "Шуточная связка про семь машин и разные страны.", "displayLang": "RU"}, {"code": "M-EN2", "num": 2, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Семь машин, семь зимних обычаев — от каши в хлеву до сладкого угля в чулке. Листайте: в каждом окне найдётся сюрприз.", "note": "Тизер неожиданных деталей для международной аудитории.", "displayLang": "RU"}, {"code": "M-EN3", "num": 3, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Думаете, знаете о Рождестве и Новом годе всё? Загляните в семь машин ниже — начнём с самой маленькой сцены на свете.", "note": "Крючок к табуретке в первой истории (Россия).", "displayLang": "RU"}], "B": [{"code": "B-EN4", "num": 4, "source": "правка внешнего редактора NY-03", "place": "Россия · Russia", "title": "Самая маленькая сцена", "body": "На Новый год Дед Мороз и его внучка Снегурочка приносят детям подарки. А дети читают им стихи со сцены, где едва помещаются два ботинка. С табуретки!", "note": "Заголовок из B-EN1. Дед Мороз и Снегурочка сразу приходят с подарками. Размер сцены читатель узнаёт по ботинкам.", "displayLang": "RU"}, {"code": "B-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Россия · Russia", "title": "Самая маленькая сцена", "body": "В России дети читают новогодние стихи Деду Морозу и его внучке Снегурочке. На сцене едва помещаются два ботинка. Ведь сцена — табуретка!", "note": "Знакомый детский спектакль помогает представить незнакомых дарителей. Последнее слово меняет масштаб.", "displayLang": "RU"}, {"code": "B-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Россия · Russia", "title": "У Деда Мороза есть внучка", "body": "В России подарки на Новый год приносит Дед Мороз. А его внучка Снегурочка помогает раздавать подарки и зажигать огни на ёлке.", "note": "Читатель, привыкший к Санте и оленям, замечает совсем другую пару.", "displayLang": "RU"}, {"code": "B-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Россия · Russia", "title": "Запасная строчка", "body": "В России дети читают стихи Деду Морозу, который приносит новогодние подарки. Если забудешь слова, у него есть внучка Снегурочка. Уж она-то помнит!", "note": "Момент, когда забыл слова на сцене, переживали многие. Снегурочка сразу оказывается союзницей ребёнка.", "displayLang": "RU"}, {"code": "B-EN0", "num": 0, "source": "первая редакция NY-03 (EN)", "place": "Russia", "title": "A stage for two little feet", "body": "At New Year, a kitchen stool can become a stage. Children recite poems for Father Frost and his granddaughter, the Snow Maiden.", "note": "Ранняя английская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "EN"}], "C": [{"code": "C-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "Кому отнести ещё одну миску?", "body": "В Норвегии в сочельник рисовую кашу несут в хлев. Там живёт ниссе, маленький хранитель фермы. Его шведский сосед томте любит, чтобы сверху лежало масло.", "note": "Роль духа понятна без слова «домовой». К угощению для Санты позже добавится знакомая параллель.", "displayLang": "RU"}, {"code": "C-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "Пока Санта ест пирожок", "body": "В Норвегии и Швеции на Рождество угощают ещё и хранителей фермы. Ниссе и томте полагается по миске каши. С маслом, пожалуйста!", "note": "Британское угощение помогает узнать норвежское. Для письма с этой версией лучше взять G-EN2.", "displayLang": "RU"}, {"code": "C-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "Благодарность тает", "body": "Маленьким духам фермы, норвежскому ниссе и шведскому томте, оставляют рождественскую кашу. В Швеции за помощь благодарят кусочком масла. Успеть бы заметить, пока не растаял!", "note": "Короткая гонка со временем работает и без знания скандинавских сказок.", "displayLang": "RU"}, {"code": "C-EN0", "num": 0, "source": "первая редакция NY-03 (EN)", "place": "Norway and Sweden", "title": "One more bowl", "body": "In Norway, a bowl of Christmas porridge goes out to the barn for the nisse, a little farm spirit. His Swedish cousin, the tomte, likes butter on top.", "note": "Ранняя английская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "EN"}], "D": [{"code": "D-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Италия · Italy", "title": "Не спешите убирать чулки", "body": "В Италии чулки пригодятся и после Рождества. В ночь на 6 января старушка Бефана прилетит на метле и наполнит их сладостями. Может попасться и сахарный уголёк!", "note": "Тем, кто вешает чулки к Рождеству, интереснее всего дата. Остальным сразу ясно, что окажется внутри.", "displayLang": "RU"}, {"code": "D-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Италия · Italy", "title": "Вот и будь после этого паинькой", "body": "В Италии Бефана на метле развозит детям сладости. А озорникам достаётся уголь. Только представьте, как обидно весь год слушаться и узнать, что уголь сахарный!", "note": "Знакомую угрозу получить уголь оборачиваем завистью к озорнику.", "displayLang": "RU"}, {"code": "D-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Италия · Italy", "title": "Ещё один ночной рейс", "body": "В Италии в ночь на 6 января сладости в детские чулки раскладывает Бефана. Старушка летает на метле. Сани ей даже парковать не надо.", "note": "Сани Санты дают понятную мерку для незнакомого способа доставки. Подходит, если захочется меньше историй про еду.", "displayLang": "RU"}, {"code": "D-EN0", "num": 0, "source": "первая редакция NY-03 (EN)", "place": "Italy", "title": "The sweet side of mischief", "body": "On the night of 5 January, an old woman called Befana flies in on a broom. Naughty children might find coal in their stockings. Sugar coal!", "note": "Ранняя английская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "EN"}], "E": [{"code": "E-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Швейцария · Switzerland", "title": "С Новым годом. И ещё раз!", "body": "В швейцарском Аппенцелле певцы обходят дома 31 декабря. А через тринадцать дней возвращаются. Здесь, как и в России, у Нового года две даты.", "note": "Для многих читателей необычен сам второй праздник. Вдобавок связаны две уже знакомые по письму страны.", "displayLang": "RU"}, {"code": "E-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Швейцария · Switzerland", "title": "Кто там поёт?", "body": "В Аппенцелле в канун Нового года у дверей слышен йодль. Открываешь — а на пороге певцы с крошечными деревнями на головах.", "note": "Начинаем с узнаваемого пения у дверей. Альпийское звучание меняет привычную рождественскую картину.", "displayLang": "RU"}, {"code": "E-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Швейцария · Switzerland", "title": "У Нового года есть эхо", "body": "В Аппенцелле ряженые желают соседям счастливого Нового года песней. Первый раз 31 декабря, второй — 13 января. Долгое эхо в Альпах!", "note": "Образ эха коротко связывает горы, пение и повторную встречу.", "displayLang": "RU"}, {"code": "E-EN0", "num": 0, "source": "первая редакция NY-03 (EN)", "place": "Switzerland", "title": "A village at the door", "body": "Like Russia, Appenzell celebrates New Year twice. On 31 December and 13 January, singers go from door to door wearing tiny villages on their hats.", "note": "Ранняя английская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "EN"}], "F": [{"code": "F-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Испания · Spain", "title": "Теперь твоя очередь, Тио!", "body": "У басков подарки приносят Оленцеро и Мари Доминги. А в Каталонии дети кормят рождественское полено Тио. Потом наступает его очередь угощать детей сладостями.", "note": "Выражение «рождественское полено» может напомнить о десерте. Здесь полено само садится ужинать.", "displayLang": "RU"}, {"code": "F-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Испания · Spain", "title": "Самый тихий слушатель", "body": "В Стране Басков дети ждут подарков от угольщика Оленцеро и пастушки Мари Доминги. В Каталонии поют для полена Тио. На аплодисменты не рассчитывают. На сладости — да!", "note": "Отзывается маленьким концертом из России. Адресат песни понятен по одной фразе.", "displayLang": "RU"}, {"code": "F-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Испания · Spain", "title": "Под одеялом", "body": "Баскские дарители Оленцеро и Мари Доминги ходят по домам. Каталонский Тио уже дома. Это полено укрывают одеялом, а на Рождество находят под ним сладости.", "note": "Знакомое ожидание ночного гостя сменяется сюрпризом прямо в доме.", "displayLang": "RU"}, {"code": "F-EN0", "num": 0, "source": "первая редакция NY-03 (EN)", "place": "Spain", "title": "A log that gives back", "body": "In the Basque Country, Olentzero and Mari Domingi bring presents. In Catalonia, children feed a Christmas log called Tió. Then it’s the log’s turn to hand out sweets.", "note": "Ранняя английская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "EN"}], "G": [{"code": "G-EN4", "num": 4, "source": "правка внешнего редактора NY-03", "place": "Великобритания · Great Britain", "title": "У Санты тоже есть список", "body": "Дети пишут Санте, что хотят на Рождество. А на сайте британской почты сам Санта просит пирожок для себя и морковку для своего оленя Рудольфа.", "note": "Заголовок из G-EN1. Даже если читатель впервые слышит имя Рудольфа, ему понятно, кому достанется морковка. Просьба Санты прямо отвечает на тему.", "displayLang": "RU"}, {"code": "G-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Великобритания · Great Britain", "title": "У Санты тоже есть список", "body": "Дети пишут Санте, что хотят на Рождество. На сайте британской почты Санта просит всего две вещи. Пирожок для себя и морковку для Рудольфа.", "note": "Тем, кто и так знает про угощения, интересно, что сам Санта написал об этом на сайте почты.", "displayLang": "RU"}, {"code": "G-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Великобритания · Great Britain", "title": "Можно поменяться?", "body": "В Британии в сочельник Санте оставляют рождественский пирожок, оленю Рудольфу — морковку. Про то, можно ли меняться, в правилах ничего нет.", "note": "Узнаваемая сценка даёт повод заметить обмен на рисунке. Правила — шутка рассказчика.", "displayLang": "RU"}, {"code": "G-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Великобритания · Great Britain", "title": "В гостях у соседей", "body": "В Британии в сочельник Санту ждёт пирожок, а Рудольфа — морковка. Окажись они в Норвегии, могли бы заглянуть в хлев к ниссе на кашу.", "note": "Воображаемый визит связывает знакомый обычай с открытием из начала письма.", "displayLang": "RU"}, {"code": "G-EN0", "num": 0, "source": "первая редакция NY-03 (EN)", "place": "Great Britain", "title": "Santa’s own wish list", "body": "Children write to Santa asking for presents. On Royal Mail’s website, Santa has two requests of his own. A mince pie for him and a carrot for Rudolph.", "note": "Ранняя английская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "EN"}], "H": [{"code": "H-EN4", "num": 4, "source": "правка внешнего редактора NY-03", "place": "Исландия · Iceland", "title": "Носки по-прежнему нужны", "body": "Каждую из тринадцати ночей перед Рождеством один из йольских братьев кладёт подарок в башмачок на окне. А носки? По легенде, новая пара спасает от Йольского кота!", "note": "Заголовок из H-EN1. Уточнено, когда приходят братья. Четыре фразы стали тремя, а вопрос о носках сохранился.", "displayLang": "RU"}, {"code": "H-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Исландия · Iceland", "title": "Носки по-прежнему нужны", "body": "В Исландии подарки кладут в башмачок на окне. Тринадцать ночей подряд приходит новый йольский брат. А носки? По легенде, новые носки спасают от Йольского кота!", "note": "После рождественского чулка из Италии особенно заметно, что здесь в носок ничего не кладут.", "displayLang": "RU"}, {"code": "H-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Исландия · Iceland", "title": "Тринадцать ночных гостей", "body": "До Рождества тринадцать ночей. На окне один башмачок. У тринадцати йольских братьев расписание простое — каждому по ночи, чтобы оставить подарок.", "note": "У читателя, привыкшего к одному визиту Санты, меняются и число гостей, и календарь ожидания.", "displayLang": "RU"}, {"code": "H-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Исландия · Iceland", "title": "Что-то в башмаке", "body": "В Исландии йольские братья оставляют детям подарки в башмачке на окне. Озорнику может достаться картофелина. Итальянский сахарный уголь вдруг кажется очень заманчивым.", "note": "По-настоящему разный ответ на одну детскую тревогу. Хорошо после D-EN2.", "displayLang": "RU"}, {"code": "H-EN0", "num": 0, "source": "первая редакция NY-03 (EN)", "place": "Iceland", "title": "Socks to the rescue", "body": "For thirteen nights, the Yule Lads take turns leaving gifts in a shoe on the windowsill. Legend says even new socks can keep the fearsome Yule Cat away.", "note": "Ранняя английская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "EN"}], "I": [{"code": "I-EN1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Пусть вслед за сообщением «Скучаю» раздастся стук в дверь.", "note": "Сохраняет переход от сообщения к встрече. Игра с русским глаголом не требуется.", "displayLang": "RU"}, {"code": "I-EN2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Пусть в новом году на вопрос «Ты где?» почаще отвечают «Уже у двери».", "note": "Живая короткая переписка работает и на простом международном английском.", "displayLang": "RU"}, {"code": "I-EN3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Желаем, чтобы в новом году всем, кого вы любите, хватило места за одним столом.", "note": "Спокойное пожелание для людей, чьи семьи живут в разных странах.", "displayLang": "RU"}, {"code": "I-EN0", "num": 0, "source": "первая редакция NY-03 (EN)", "place": "", "title": "", "body": "· Russia", "note": "Ранняя английская проба пожелания из 02-Три-взгляда.txt", "displayLang": "EN"}]}, "ES": {"A": [{"code": "A-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "", "title": "А если на Рождество спеть полену?", "body": "", "note": "Кто-то узнает песню, а кто-то впервые заинтересуется её слушателем.", "displayLang": "RU"}, {"code": "A-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "", "title": "Уголь в подарок? Мне два!", "body": "", "note": "Даже знакомая история о непослушании меняется, если уголь хочется получить.", "displayLang": "RU"}, {"code": "A-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "", "title": "В этом году встречаем Новый год дважды", "body": "", "note": "Приглашение в швейцарскую деревню понятно по обе стороны Атлантики.", "displayLang": "RU"}], "M": [{"code": "M-ES1", "num": 1, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Все праздничные герои в одну машину не поместились — пришлось подать ещё семь. Заглянем в окна, кто как встречает праздники?", "note": "Шуточная связка про семь машин и приглашение листать.", "displayLang": "RU"}, {"code": "M-ES2", "num": 2, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Семь машин и семь зимних историй — от стихов на табуретке до спасительных носков. Листайте, в каждом окне свой сюрприз!", "note": "Короткий маршрут от первой до последней машины.", "displayLang": "RU"}, {"code": "M-ES3", "num": 3, "source": "фраза-мост (24 декабря)", "place": "", "title": "", "body": "Думаете, знаете о Рождестве и Новом годе всё? Проверим в семи машинах ниже — и узнаем, зачем в Британии морковка.", "note": "Интрига с отсылкой к британской истории.", "displayLang": "RU"}], "B": [{"code": "B-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Россия · Rusia", "title": "Подарок за подарок", "body": "В России на Новый год Дед Мороз и его внучка Снегурочка дарят детям подарки. А дети взбираются на табуретку и дарят им стихотворение.", "note": "Повтор глагола «дарить» естественен и по-испански. Роли меняются за одну фразу.", "displayLang": "RU"}, {"code": "B-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Россия · Rusia", "title": "Почти одного роста", "body": "Российские дети читают стихи Деду Морозу и его внучке Снегурочке. На время новогоднего выступления можно стать почти с дедушку ростом. Нужна только табуретка.", "note": "Понятная разница в росте знакомит с непривычным обычаем.", "displayLang": "RU"}, {"code": "B-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Россия · Rusia", "title": "Один слушатель уже знает слова", "body": "На Новый год российские дети читают стихи Деду Морозу. А если строчка вылетит из головы? Рядом его внучка Снегурочка!", "note": "Это почти песня с подсказкой. Позже в Каталонии дети тоже будут выступать для того, кто принесёт подарок.", "displayLang": "RU"}, {"code": "B-ES0", "num": 0, "source": "первая редакция NY-03 (ES)", "place": "Rusia", "title": "Un poema de regalo", "body": "En Año Nuevo, Ded Moroz y su nieta Snegúrochka traen regalos a los niños. Y los niños se suben a un taburete y les regalan un poema.", "note": "Ранняя испанская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "ES"}], "C": [{"code": "C-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "Кто заказал рис с молоком?", "body": "В Норвегии в сочельник рисовую кашу несут в хлев. Там ждёт ниссе, хранитель фермы. Его шведский сосед томте любит кашу с маслом.", "note": "Можно начать со знакомого многим риса на молоке. Удивляет, кому его несут.", "displayLang": "RU"}, {"code": "C-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "Два соседа, две миски", "body": "В Норвегии домового зовут ниссе, в Швеции — томте. На Рождество обоим варят кашу. А как поблагодарить томте за работу? Положить сверху масло.", "note": "Простая пара имён и ответ, который можно найти на рисунке.", "displayLang": "RU"}, {"code": "C-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Норвегия и Швеция", "title": "А полено тоже голодно?", "body": "В Норвегии и Швеции на Рождество домовым ниссе и томте оставляют кашу с маслом. А в Каталонии перед праздником кормят… полено!", "note": "Для знакомых с Тио это неожиданные соседи по столу. Для остальных — загадка до сцены F.", "displayLang": "RU"}, {"code": "C-ES0", "num": 0, "source": "первая редакция NY-03 (ES)", "place": "Noruega y Suecia", "title": "¿Quién cena en el establo?", "body": "En Nochebuena, los noruegos le llevan arroz con leche al nisse, el duende de la granja. A su vecino sueco, el tomte, le gusta con mantequilla.", "note": "Ранняя испанская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "ES"}], "D": [{"code": "D-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Италия · Italia", "title": "Кто прилетит в ночь королей?", "body": "В Италии в ночь на 6 января ждут Бефану. Старушка на метле кладёт в чулки сладости, а озорникам — уголь. И даже он бывает сладким!", "note": "Знакомая многим дата помогает заметить неожиданную гостью. Для тех, кто иначе отмечает праздник, дата названа прямо.", "displayLang": "RU"}, {"code": "D-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Италия · Italia", "title": "Угольщик и сладкоежки", "body": "У басков подарки разносит угольщик Оленцеро. А в Италии сам уголь бывает подарком! Сахарные угольки Бефана кладёт в чулки озорникам.", "note": "Два местных обычая связывает одно слово. В сцене F можно подробнее рассказать о Мари Доминги.", "displayLang": "RU"}, {"code": "D-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Италия · Italia", "title": "Утро шестого января", "body": "Итальянская Бефана оставляет детям сладости в чулках. А если весь год шалить, можно получить чёрный уголёк. Снаружи уголь, внутри сахар. И снаружи тоже!", "note": "Даже знакомому с угольками читателю достаётся маленькая словесная ловушка.", "displayLang": "RU"}, {"code": "D-ES0", "num": 0, "source": "первая редакция NY-03 (ES)", "place": "Italia", "title": "¿Quién llega en escoba?", "body": "En Italia, la noche de Reyes, llega la Befana en su escoba. Llena los calcetines de dulces. A los más traviesos les deja carbón… ¡de azúcar!", "note": "Ранняя испанская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "ES"}], "E": [{"code": "E-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Швейцария · Suiza", "title": "И снова с наступающим!", "body": "В швейцарском Аппенцелле с годом прощаются дважды. И 31 декабря, и 13 января ряженые ходят от двери к двери и поют соседям.", "note": "Для испанской версии естественно начать с проводов года. Дальше — неожиданный второй вечер.", "displayLang": "RU"}, {"code": "E-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Швейцария · Suiza", "title": "Вся деревня в сборе", "body": "В Аппенцелле на Новый год целая деревня может прийти к вам с песней. И для неё хватит одной шляпы. Осталось пригласить в дом певца!", "note": "Игра с размером понятна по обе стороны Атлантики, даже если слово «йодль» незнакомо.", "displayLang": "RU"}, {"code": "E-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Швейцария · Suiza", "title": "Соседи по календарю", "body": "Что общего у швейцарского Аппенцелля и России? Два Новых года! В Аппенцелле 31 декабря и 13 января поют у дверей соседей.", "note": "Одинаково удивляет и российская, и швейцарская половина истории. Подчёркивает замысел атласа.", "displayLang": "RU"}, {"code": "E-ES0", "num": 0, "source": "первая редакция NY-03 (ES)", "place": "Suiza", "title": "¡Otra Nochevieja!", "body": "En Appenzell se despide el año dos veces, el 31 de diciembre y el 13 de enero. Los vecinos van cantando de puerta en puerta con pueblos enteros en la cabeza.", "note": "Ранняя испанская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "ES"}], "F": [{"code": "F-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Испания · España", "title": "Туррон — да, селёдку — нет!", "body": "У басков подарки приносят Оленцеро и Мари Доминги. В Каталонии дети поют полену Тио. В одной песенке особо уточняют, что лучше туррон, чем солёная селёдка.", "note": "Кто знает припев, мысленно подпоёт. Кто вырос далеко от Каталонии, поймёт и без знакомства с песней.", "displayLang": "RU"}, {"code": "F-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Испания · España", "title": "Секреты Мари Доминги", "body": "Баскская пастушка Мари Доминги разносит подарки с Оленцеро. По легенде, она знает тайны Луны и целебных трав. А знает ли она, чем в Каталонии кормят полено Тио?", "note": "Даже тому, кто знает обоих дарителей, может быть незнакома эта сторона легенды о пастушке.", "displayLang": "RU"}, {"code": "F-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Испания · España", "title": "По обе стороны одеяла", "body": "В Каталонии дети укрывают полено Тио, чтобы не замёрзло. А потом находят под одеялом сладости. Сегодня одну, кажется, поймали баскские дарители Мари Доминги и Оленцеро!", "note": "Нежность к полену понятна без местного опыта. «Сегодня» связывает два обычая именно на нашей картинке.", "displayLang": "RU"}, {"code": "F-ES0", "num": 0, "source": "первая редакция NY-03 (ES)", "place": "España", "title": "¡Turrón sí, arenques no!", "body": "En el País Vasco, Olentzero y Mari Domingi reparten regalos. En Cataluña, una canción le pide al Tió, el tronco de Navidad, que traiga turrón y se quede con los arenques.", "note": "Ранняя испанская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "ES"}], "G": [{"code": "G-ES4", "num": 4, "source": "правка внешнего редактора NY-03", "place": "Великобритания · Gran Bretaña", "title": "А кто везёт подарки?", "body": "В Испании к приезду волхвов дети готовят угощение для их верблюдов. В Британии в сочельник Санту ждёт сладкий пирожок с сухофруктами, а его оленя Родольфо — морковка.", "note": "Заголовок из G-ES1. По начинке можно представить британский пирожок. Верблюды волхвов и олень Санты по-прежнему связывают два праздника.", "displayLang": "RU"}, {"code": "G-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Великобритания · Gran Bretaña", "title": "А кто везёт подарки?", "body": "В Испании к приезду волхвов дети готовят угощение для их верблюдов. В Британии в сочельник Санту ждёт пирожок, а его оленя Родольфо — морковка.", "note": "Многим знакома забота о верблюдах. Две страны и два разных праздника соединяются через тех, кто везёт подарки.", "displayLang": "RU"}, {"code": "G-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Великобритания · Gran Bretaña", "title": "Ужин на двоих", "body": "В Каталонии перед Рождеством кормят полено Тио. В Британии в сочельник угощают Папу Ноэля пирожком, а его оленя Родольфо — морковкой.", "note": "Два далёких обычая роднит гостеприимство. Подходит к F-ES1, где полено само угощает детей.", "displayLang": "RU"}, {"code": "G-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Великобритания · Gran Bretaña", "title": "Подпишите, пожалуйста", "body": "В Британии в сочельник оставляют пирожок с изюмом для Папы Ноэля. Морковку — для оленя Родольфо. А теперь, пожалуйста, объясните это им обоим.", "note": "Шутка обращена и к взрослым. Зритель первым замечает, что перепутали герои.", "displayLang": "RU"}, {"code": "G-ES0", "num": 0, "source": "первая редакция NY-03 (ES)", "place": "Gran Bretaña", "title": "También cena el reno", "body": "En Nochebuena le dejan a Papá Noel un pastelito de pasas y especias, el mince pie. Y a Rodolfo, su reno, una zanahoria. ¡Que la noche es larga!", "note": "Ранняя испанская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "ES"}], "H": [{"code": "H-ES4", "num": 4, "source": "правка внешнего редактора NY-03", "place": "Исландия · Islandia", "title": "А носки оставьте себе", "body": "В Италии сладости кладут в чулок. В Исландии перед Рождеством тринадцать йольских братьев оставляют подарки в башмачке на окне. А новые носки, по легенде, спасают от Йольского кота!", "note": "Заголовок из H-ES1. Уточнено, как называют братьев и когда их ждут. Возвращение к итальянскому чулку готовит шутку про носки.", "displayLang": "RU"}, {"code": "H-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "Исландия · Islandia", "title": "А носки оставьте себе", "body": "В Италии сладости кладут в чулок. В Исландии тринадцать братьев оставляют подарки в башмачке на окне. А новые носки, по легенде, спасают от Йольского кота!", "note": "Даже если чулок непривычен, о нём читатель уже узнал в Италии. Здесь он сам становится подарком.", "displayLang": "RU"}, {"code": "H-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "Исландия · Islandia", "title": "У кого вкуснее?", "body": "В Исландии йольские братья кладут в башмачки подарки, а озорникам могут оставить картофелину. Помните итальянский уголёк? Он хотя бы сладкий!", "note": "Уголь из праздничных историй многим знаком. Картофелина в той же роли — сюрприз.", "displayLang": "RU"}, {"code": "H-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "Исландия · Islandia", "title": "У окна или под ёлкой?", "body": "В Испании в ожидании волхвов дети оставляют обувь под ёлкой. В Исландии башмачок ставят на окно. К нему приходят тринадцать йольских братьев, по одному за ночь.", "note": "Почти одинаковый жест, а сколько разных гостей. Выбрать вместе с G-ES2 или G-ES3, чтобы не повторять волхвов.", "displayLang": "RU"}, {"code": "H-ES0", "num": 0, "source": "первая редакция NY-03 (ES)", "place": "Islandia", "title": "¿Un calcetín como en Italia?", "body": "Aquí, trece hermanos dejan regalos en un zapato junto a la ventana. Los calcetines, según la leyenda, te salvan del gato de Navidad. ¡Si son nuevos!", "note": "Ранняя испанская проба из 02-Три-взгляда.txt (на языке письма)", "displayLang": "ES"}], "I": [{"code": "I-ES1", "num": 1, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Пусть в этом году после всех этих «Надо бы как-нибудь увидеться» наконец позвонят в дверь.", "note": "За русской строкой слышится знакомая испанская формула про долгожданную встречу.", "displayLang": "RU"}, {"code": "I-ES2", "num": 2, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Пусть в этом году почаще звучит «Поставь ещё одну тарелку. Они приехали!»", "note": "Вместо общего пожелания слышен голос из кухни. Легко сказать по-разному в разных странах.", "displayLang": "RU"}, {"code": "I-ES3", "num": 3, "source": "подборка 02 (81 вариант)", "place": "", "title": "", "body": "Пусть в новом году между «Выезжаю» и вашими объятиями проходит совсем немного времени.", "note": "Объятие в конце пути мягко связывает письмо с отправителем.", "displayLang": "RU"}, {"code": "I-ES0", "num": 0, "source": "первая редакция NY-03 (ES)", "place": "", "title": "", "body": "· Rusia", "note": "Ранняя испанская проба пожелания из 02-Три-взгляда.txt", "displayLang": "ES"}]}}, "lettering": {"RU": {"headline": "lettering/headline-ru-v3.jpg", "headlineAlt": "Традиции разные, но праздник один на всех!", "closing": "lettering/closing-ru.jpg", "closingAlt": "С Новым годом и Рождеством!", "logo": "lettering/logo-iway-v2.jpg", "logoAlt": "i'way"}, "EN": {"headline": "lettering/headline-en-v2.jpg", "headlineAlt": "Different Traditions, One Celebration for All!", "closing": "lettering/closing-en-v3.jpg", "closingAlt": "Merry Christmas and Happy New Year!", "logo": "lettering/logo-iway-v2.jpg", "logoAlt": "i'way"}, "ES": {"headline": "lettering/headline-es.jpg", "headlineAlt": "Distintas Tradiciones, ¡Una Misma Fiesta para Todos!", "closing": "lettering/closing-es.jpg", "closingAlt": "¡Feliz Navidad y Próspero Año Nuevo!", "logo": "lettering/logo-iway-v2.jpg", "logoAlt": "i'way"}}}</script>
+  <script>
+    (() => {
+      const DATA = JSON.parse(document.getElementById('selector-data').textContent);
+      const STORAGE_KEY = 'ny2027-selector-v1';
+      const CHEV_L = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5 5.5 8 10 12.5"/></svg>';
+      const CHEV_R = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5 10.5 8 6 12.5"/></svg>';
+
+      function defaultState() {
+        const img = {};
+        for (const s of ['A', ...DATA.storySlots]) {
+          img[s] = DATA.images[s][0].code;
+        }
+        const txt = {};
+        for (const l of DATA.langs) {
+          txt[l] = {};
+          for (const s of DATA.allSlots) {
+            txt[l][s] = DATA.texts[l][s][0].code;
+          }
+        }
+        return { lang: 'RU', img, txt };
+      }
+
+      function validateAndMerge(saved) {
+        const base = defaultState();
+        if (!saved || typeof saved !== 'object') return base;
+        if (DATA.langs.includes(saved.lang)) base.lang = saved.lang;
+        if (saved.img && typeof saved.img === 'object') {
+          for (const s of ['A', ...DATA.storySlots]) {
+            const c = saved.img[s];
+            if (DATA.images[s].some(x => x.code === c)) base.img[s] = c;
+          }
+        }
+        if (saved.txt && typeof saved.txt === 'object') {
+          for (const l of DATA.langs) {
+            if (!saved.txt[l] || typeof saved.txt[l] !== 'object') continue;
+            for (const s of DATA.allSlots) {
+              const c = saved.txt[l][s];
+              if (DATA.texts[l][s].some(x => x.code === c)) base.txt[l][s] = c;
+            }
+          }
+        }
+        return base;
+      }
+
+      function loadState() {
+        try {
+          if (location.hash && location.hash.startsWith('#s=')) {
+            const raw = decodeURIComponent(location.hash.slice(3));
+            const parsed = JSON.parse(raw);
+            return validateAndMerge(parsed);
+          }
+        } catch (_) {}
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) return validateAndMerge(JSON.parse(raw));
+        } catch (_) {}
+        return defaultState();
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        const json = JSON.stringify(state);
+        try { localStorage.setItem(STORAGE_KEY, json); } catch (_) {}
+        try {
+          const encoded = '#s=' + encodeURIComponent(json);
+          if (location.hash !== encoded) history.replaceState(null, '', encoded);
+        } catch (_) {}
+      }
+
+      function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          if (k === 'class') node.className = v;
+          else if (k === 'html') node.innerHTML = v;
+          else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+          else if (v !== null && v !== undefined) node.setAttribute(k, v);
+        }
+        for (const ch of children) {
+          if (ch === null || ch === undefined) continue;
+          node.appendChild(typeof ch === 'string' ? document.createTextNode(ch) : ch);
+        }
+        return node;
+      }
+
+      function cycle(list, currentCode, delta) {
+        const idx = Math.max(0, list.findIndex(x => x.code === currentCode));
+        const nextIdx = (idx + delta + list.length) % list.length;
+        return list[nextIdx].code;
+      }
+
+      function makeNav(dir, title, onClick) {
+        return el('button', {
+          type: 'button',
+          class: `nav-btn ${dir}`,
+          title,
+          'aria-label': title,
+          html: dir === 'prev' ? CHEV_L : CHEV_R,
+          onclick: onClick,
+        });
+      }
+
+      function renderImageSlot(slot) {
+        const list = DATA.images[slot];
+        const idx = Math.max(0, list.findIndex(x => x.code === state.img[slot]));
+        const item = list[idx];
+        return el('div', { class: 'slot slot-img', 'data-img-slot': slot },
+          makeNav('prev', `Предыдущая иллюстрация (${slot})`, () => {
+            state.img[slot] = cycle(list, state.img[slot], -1);
+            saveState();
+            render();
+          }),
+          el('img', { src: item.src, alt: item.label }),
+          el('span', {
+            class: 'code-tag',
+            title: `${item.label} (переключать стрелками по бокам)`,
+          }, `${item.code} · ${idx + 1}/${list.length}`),
+          makeNav('next', `Следующая иллюстрация (${slot})`, () => {
+            state.img[slot] = cycle(list, state.img[slot], 1);
+            saveState();
+            render();
+          }),
+        );
+      }
+
+      function renderSubjectSlot() {
+        const lang = state.lang;
+        const list = DATA.texts[lang].A;
+        const idx = Math.max(0, list.findIndex(x => x.code === state.txt[lang].A));
+        const item = list[idx];
+        return el('div', { class: 'slot slot-subject', 'data-txt-slot': 'A' },
+          makeNav('prev', 'Предыдущая тема письма', () => {
+            state.txt[lang].A = cycle(list, state.txt[lang].A, -1);
+            saveState();
+            render();
+          }),
+          el('span', { class: 'subj-label' }, 'Тема:'),
+          el('span', { class: 'subj-text' }, item.title),
+          el('span', {
+            class: 'code-tag',
+            title: `${item.source}${item.note ? ' — ' + item.note : ''}`,
+          }, `${item.code} · ${idx + 1}/${list.length}`),
+          makeNav('next', 'Следующая тема письма', () => {
+            state.txt[lang].A = cycle(list, state.txt[lang].A, 1);
+            saveState();
+            render();
+          }),
+        );
+      }
+
+      function renderBridgeSlot() {
+        const lang = state.lang;
+        const list = DATA.texts[lang].M;
+        const idx = Math.max(0, list.findIndex(x => x.code === state.txt[lang].M));
+        const item = list[idx];
+        return el('div', { class: 'slot slot-bridge', 'data-txt-slot': 'M' },
+          makeNav('prev', 'Предыдущая фраза-мост', () => {
+            state.txt[lang].M = cycle(list, state.txt[lang].M, -1);
+            saveState();
+            render();
+          }),
+          el('span', {}, item.body),
+          el('span', {
+            class: 'code-tag',
+            title: `${item.source}${item.note ? ' — ' + item.note : ''}`,
+          }, `${item.code} · ${idx + 1}/${list.length}`),
+          makeNav('next', 'Следующая фраза-мост', () => {
+            state.txt[lang].M = cycle(list, state.txt[lang].M, 1);
+            saveState();
+            render();
+          }),
+        );
+      }
+
+      function renderStoryTextSlot(slot) {
+        const lang = state.lang;
+        const list = DATA.texts[lang][slot];
+        const idx = Math.max(0, list.findIndex(x => x.code === state.txt[lang][slot]));
+        const item = list[idx];
+        const flag = DATA.flags[slot] || '';
+        return el('div', { class: 'slot slot-text', 'data-txt-slot': slot },
+          makeNav('prev', `Предыдущий текст (${slot})`, () => {
+            state.txt[lang][slot] = cycle(list, state.txt[lang][slot], -1);
+            saveState();
+            render();
+          }),
+          el('span', { class: 'place' },
+            flag ? el('span', { class: 'flag', 'aria-hidden': 'true' }, flag) : null,
+            el('span', {}, item.place),
+          ),
+          el('h2', {}, item.title),
+          el('p', {}, item.body),
+          el('span', {
+            class: 'code-tag',
+            title: `${item.source}${item.note ? ' — ' + item.note : ''}`,
+          }, `${item.code} · ${idx + 1}/${list.length}`),
+          makeNav('next', `Следующий текст (${slot})`, () => {
+            state.txt[lang][slot] = cycle(list, state.txt[lang][slot], 1);
+            saveState();
+            render();
+          }),
+        );
+      }
+
+      function renderWishSlot() {
+        const lang = state.lang;
+        const list = DATA.texts[lang].I;
+        const idx = Math.max(0, list.findIndex(x => x.code === state.txt[lang].I));
+        const item = list[idx];
+        return el('div', { class: 'slot slot-wish', 'data-txt-slot': 'I' },
+          makeNav('prev', 'Предыдущее пожелание', () => {
+            state.txt[lang].I = cycle(list, state.txt[lang].I, -1);
+            saveState();
+            render();
+          }),
+          el('span', {}, item.body),
+          el('span', {
+            class: 'code-tag',
+            title: `${item.source}${item.note ? ' — ' + item.note : ''}`,
+          }, `${item.code} · ${idx + 1}/${list.length}`),
+          makeNav('next', 'Следующее пожелание', () => {
+            state.txt[lang].I = cycle(list, state.txt[lang].I, 1);
+            saveState();
+            render();
+          }),
+        );
+      }
+
+      function buildExportText() {
+        const lines = [];
+        lines.push('2027-ny-card · Выбор вариантов из selector.html');
+        lines.push(`Активный язык просмотра: ${state.lang}`);
+        lines.push('');
+        lines.push('=== ИЛЛЮСТРАЦИИ (NY-02, общие для всех языков) ===');
+        for (const s of ['A', ...DATA.storySlots]) {
+          const item = DATA.images[s].find(x => x.code === state.img[s]);
+          lines.push(`${s}: ${item.code}  (${item.label})`);
+        }
+        for (const l of DATA.langs) {
+          lines.push('');
+          lines.push(`=== ТЕКСТЫ · ${l} ===`);
+          for (const s of DATA.allSlots) {
+            const item = DATA.texts[l][s].find(x => x.code === state.txt[l][s]);
+            if (s === 'A') {
+              lines.push(`${s}: ${item.code} — ${item.title}`);
+            } else if (s === 'M' || s === 'I') {
+              lines.push(`${s}: ${item.code} — ${item.body}`);
+            } else {
+              lines.push(`${s}: ${item.code} — ${item.title} | ${item.body}`);
+            }
+          }
+        }
+        lines.push('');
+        lines.push('=== ЛЕТТЕРИНГ (фиксированный, проход 4) ===');
+        lines.push('RU: headline-ru-v3.jpg / closing-ru.jpg / logo-iway-v2.jpg');
+        lines.push('EN: headline-en-v2.jpg / closing-en-v3.jpg / logo-iway-v2.jpg');
+        lines.push('ES: headline-es.jpg / closing-es.jpg / logo-iway-v2.jpg');
+        return lines.join('\n').replace(/\u00A0/g, ' ');
+      }
+
+      function render() {
+        document.documentElement.lang = state.lang.toLowerCase();
+        for (const btn of document.querySelectorAll('.topbar [data-lang]')) {
+          btn.setAttribute('aria-pressed', String(btn.dataset.lang === state.lang));
+        }
+
+        const letInfo = DATA.lettering[state.lang];
+        const app = document.getElementById('app');
+        app.innerHTML = '';
+
+        app.appendChild(renderSubjectSlot());
+        app.appendChild(el('div', { class: 'lettering-wrap lettering-headline' },
+          el('img', { src: letInfo.headline, alt: letInfo.headlineAlt }),
+        ));
+        app.appendChild(renderImageSlot('A'));
+        app.appendChild(renderBridgeSlot());
+
+        const storiesWrap = el('div', { class: 'stories' });
+        for (const slot of DATA.storySlots) {
+          storiesWrap.appendChild(el('section', { class: 'story-block', 'data-slot': slot },
+            renderImageSlot(slot),
+            renderStoryTextSlot(slot),
+          ));
+        }
+        app.appendChild(storiesWrap);
+
+        app.appendChild(renderWishSlot());
+        app.appendChild(el('div', { class: 'lettering-wrap lettering-closing' },
+          el('img', { src: letInfo.closing, alt: letInfo.closingAlt }),
+        ));
+        app.appendChild(el('div', { class: 'lettering-wrap lettering-logo' },
+          el('img', { src: letInfo.logo, alt: letInfo.logoAlt }),
+        ));
+      }
+
+      for (const btn of document.querySelectorAll('.topbar [data-lang]')) {
+        btn.addEventListener('click', () => {
+          state.lang = btn.dataset.lang;
+          saveState();
+          render();
+        });
+      }
+
+      const modal = document.getElementById('modal');
+      const preview = document.getElementById('export-preview');
+      const hint = document.getElementById('copied-hint');
+
+      document.getElementById('btn-export').addEventListener('click', () => {
+        hint.textContent = '';
+        preview.textContent = buildExportText();
+        modal.classList.add('open');
+      });
+      document.getElementById('btn-close-modal').addEventListener('click', () => modal.classList.remove('open'));
+      modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('open'); });
+      document.getElementById('btn-copy').addEventListener('click', async () => {
+        const text = buildExportText();
+        try {
+          await navigator.clipboard.writeText(text);
+          hint.textContent = 'Скопировано в буфер обмена';
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          hint.textContent = 'Скопировано';
+        }
+      });
+      document.getElementById('btn-download').addEventListener('click', () => {
+        const blob = new Blob([buildExportText() + '\n'], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'NY-selection.txt';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        if (!confirm('Сбросить весь выбор к вариантам по умолчанию?')) return;
+        state = defaultState();
+        saveState();
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
