@@ -480,3 +480,15 @@ video{pointer-events:none}
     nav a{font-size:10px}
     .bar{padding:0 10px;gap:7px}
 }
+
+
+/* Red heading accents & colored dialogue bubbles (2026-12-31) */
+.acc{color:var(--red);font-style:normal}
+.color-q{color:var(--red);font-weight:700;font-size:clamp(24px,2.7vw,36px);letter-spacing:-.02em;margin:6px auto 34px}
+.chat .turn p{background:#eaf4ff;border:1px solid #d2e6fc;color:var(--ink)}
+.chat .turn b{color:#1f629c}
+.chat .mine p{background:#e8f6ee;border:1px solid #cde8d8;color:var(--ink)}
+.chat .mine b{color:#1c6b47}
+@media(max-width:700px){
+    .color-q{margin:4px auto 24px}
+}
