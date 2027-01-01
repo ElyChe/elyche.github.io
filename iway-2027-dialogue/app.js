@@ -108,7 +108,7 @@ function show(i) {
     $('#caption').textContent = (btn.dataset.label || source.getAttribute('alt') || '') + '     ·     ' + (n + 1) + ' / ' + gallery.length;
 }
 all('.photo').forEach(b => b.onclick = () => {
-    const holder = b.closest('.tri,.tiles,.drafts,.opening');
+    const holder = b.closest('.tri,.tiles,.drafts,.opening,.early-grid,.proto-pair,.goat-pair');
     gallery = holder ? Array.from(holder.querySelectorAll('.photo')).filter(j => j.offsetWidth) : [b];
     if (b.closest('.filtered')) gallery = all('.tiles .yes');
     show(gallery.indexOf(b));
