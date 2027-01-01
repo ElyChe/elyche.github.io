@@ -114,7 +114,7 @@ iframe{display:block;border:0;width:100%;background:white}
 .math p{margin:14px 0}
 .route{margin:90px auto 8px;font-size:38px;gap:18px}
 .route svg{width:90%;height:clamp(84px,12vw,155px);flex:1}
-.routecopy{text-align:left;font-size:15px}
+.routecopy{text-align:left;font-size:15px;gap:16px}
 .routecopy span:last-child{text-align:right}
 .end h2{margin:85px 0 28px}
 dialog{position:fixed;width:100%;height:100%;max-width:none;max-height:none;padding:0;background:white;inset:0;border:0}
@@ -157,7 +157,8 @@ dialog button{width:48px;height:48px;font:32px Manrope,Arial;justify-self:center
     #stage img,#stage video{height:calc(100dvh - 145px)}
     #caption{font-size:12px;padding:0 18px}
     .route{gap:8px;font-size:29px}
-    .routecopy{font-size:13px}
+    .routecopy{font-size:12px;gap:10px}
+    .routecopy span{white-space:nowrap}
     .tools{gap:5px}
     .mailhead{padding:13px}
 }
@@ -502,8 +503,12 @@ h1 svg{top:90%;height:46%;overflow:visible}
 .styles .sub{margin-top:24px}
 .drafts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px auto 40px}
 .drafts>.photo{flex:none;width:100%}
-.trunk-shot{max-width:760px;margin:26px auto 44px}
+.trunk-shot{max-width:620px;margin:26px auto 18px}
 .trunk-shot img{border-radius:10px}
+.ny01-mini{max-width:920px;margin:0 auto 44px;text-align:center}
+.ny01-mini .photo{display:block;width:100%}
+.ny01-mini img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}
+.ny01-mini figcaption{margin-top:8px;font-size:13px;color:var(--grey)}
 
 .early-cover{margin-top:clamp(64px,7.5vw,98px)}
 .proto-pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:780px;margin:30px auto 0;align-items:start}
@@ -531,9 +536,6 @@ h1 svg{top:90%;height:46%;overflow:visible}
 .goat-pair{display:grid;grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr);align-items:center;gap:14px;max-width:820px;margin:10px auto 0}
 .goat-pair figure{text-align:center}
 .goat-pair img{display:block;width:100%;height:auto;aspect-ratio:540/660;object-fit:cover;border-radius:10px}
-.goat-img-wrap{position:relative;border-radius:10px;overflow:hidden}
-.strike-goat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-.strike-goat path{stroke:var(--red);stroke-width:11;stroke-linecap:round;opacity:.92}
 .swap-mark{display:block;text-align:center;color:var(--red);font-size:34px;font-weight:700;line-height:1}
 .goat-pair figcaption{margin-top:10px;font-size:13px;color:var(--grey)}
 
